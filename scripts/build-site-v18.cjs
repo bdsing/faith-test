@@ -74,6 +74,8 @@ function buildTraditionsHtml() {
   })();
   </script>
   <link rel="stylesheet" href="styles.css">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5930044324536486"
+       crossorigin="anonymous"></script>
 </head>
 <body>
   <main id="app" class="page">

@@ -320,6 +320,7 @@ for (const htmlName of ['index.html', 'about.html', 'privacy.html']) {
   assert.match(htmlContent, /<link rel="canonical" href="https:\/\/faith-testing\.com\//);
   assert.match(htmlContent, /bdsing\.github\.io/);
   assert.match(htmlContent, /www\.faith-testing\.com/);
+  assert.match(htmlContent, /adsbygoogle\.js\?client=ca-pub-5930044324536486/);
 }
 
 {
