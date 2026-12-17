@@ -26,7 +26,7 @@ h1, h2, h3 { font-family: "Batang", "Gungsuh", Georgia, serif; }
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 15px;
   min-height: 52px; padding: 0 23px; border: 1px solid transparent; border-radius: 5px;
-  cursor: pointer; font-size: 14px; font-weight: 700; transition: background .16s, transform .16s;
+  cursor: pointer; font-size: 14px; font-weight: 700; text-decoration: none; transition: background .16s, transform .16s;
 }
 .button:hover:not(:disabled) { transform: translateY(-1px); }
 .button-primary { background: #496b5b; color: #fffefa; }
@@ -293,6 +293,57 @@ h1, h2, h3 { font-family: "Batang", "Gungsuh", Georgia, serif; }
 .person-more li span { color: #8a8175; }
 .share-note { margin: 0; color: #857c70; font-size: 11px; text-align: center; }
 
+.site-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 18px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.site-brand { color: var(--ink); font-family: "Batang", "Gungsuh", Georgia, serif; font-size: 15px; font-weight: 700; letter-spacing: -.03em; text-decoration: none; }
+.site-nav { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.site-nav a { padding: 3px 0; border-bottom: 2px solid transparent; color: #676056; font-size: 13px; text-decoration: none; }
+.site-nav a:hover { color: var(--ink); }
+.site-nav a[aria-current="page"] { border-bottom-color: #496b5b; color: #365245; font-weight: 700; }
+.site-footer-nav { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 8px; }
+.site-footer-nav a, .site-footer p a { color: #5b554c; text-decoration: underline; text-underline-offset: 2px; }
+.guide-cta { margin: 16px 0 0; text-align: right; }
+.guide-cta a { color: #496b5b; font-size: 13px; font-weight: 700; }
+
+.doc-page { padding: 30px 0 44px; }
+.doc-hero { padding: 28px 30px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); }
+.doc-kicker { margin: 0 0 6px; color: #5d748a; font-size: 12px; font-weight: 700; letter-spacing: .05em; }
+.doc-hero h1 { margin: 0 0 10px; font-size: clamp(26px, 4vw, 36px); line-height: 1.38; letter-spacing: -.04em; }
+.doc-hero p { max-width: 680px; margin: 0; color: #625c53; font-size: 15px; }
+.doc-toc { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px; }
+.doc-toc a { padding: 5px 11px; border: 1px solid var(--line); border-radius: 99px; color: #4c473f; background: #fffefa; font-size: 12px; text-decoration: none; }
+.doc-toc a:hover { border-color: #496b5b; color: #365245; }
+.doc-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.doc-section { margin-top: 24px; padding: 24px 28px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.doc-section h2 { margin: 0 0 12px; font-size: 21px; line-height: 1.45; letter-spacing: -.03em; }
+.doc-section h3 { margin: 18px 0 6px; font-size: 16px; line-height: 1.5; }
+.doc-section p { margin: 0 0 11px; color: #4d4841; font-size: 14px; }
+.doc-section p:last-child { margin-bottom: 0; }
+.doc-section ul, .doc-section ol { margin: 0 0 12px; padding-left: 20px; color: #4d4841; font-size: 14px; }
+.doc-section li + li { margin-top: 6px; }
+.doc-section a { color: #3f6353; font-weight: 700; text-underline-offset: 2px; }
+.doc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.doc-card { padding: 16px 18px; border: 1px solid var(--line); border-radius: 6px; background: #fffefa; }
+.doc-card h3 { margin: 0 0 6px; font-size: 15px; }
+.doc-card p { margin: 0; color: #676056; font-size: 13px; }
+.doc-badge { display: inline-block; margin-bottom: 6px; padding: 2px 8px; border-radius: 99px; color: #3f6353; background: #e8eee7; font-size: 11px; font-weight: 700; }
+.tradition-guide-list { display: grid; gap: 18px; margin-top: 24px; }
+.tradition-guide-card { padding: 24px 28px; border: 1px solid var(--line); border-top: 4px solid var(--tradition); border-radius: 8px; background: var(--paper); scroll-margin-top: 18px; }
+.tradition-guide-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.tradition-guide-head h2 { margin: 0; font-size: 23px; line-height: 1.4; }
+.tradition-guide-meta { color: #6e675c; font-size: 12px; }
+.tradition-guide-card .tradition-description { margin-top: 14px; gap: 9px; }
+.tradition-guide-card .tradition-description p { font-size: 14px; color: #4d4841; }
+.guide-people-box { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.guide-people-box h3 { margin: 0 0 10px; font-family: "Malgun Gothic", system-ui, sans-serif; font-size: 13px; color: #4d6757; }
+.guide-people-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.guide-people-list li { padding: 11px 13px; border: 1px solid var(--line); border-radius: 5px; background: #fffefa; font-size: 12px; color: #5b554c; }
+.guide-people-list strong { display: block; color: var(--ink); font-size: 13px; }
+.guide-people-list small { display: block; margin-bottom: 4px; color: #837a6e; font-size: 11px; }
+.faq-list { display: grid; gap: 10px; }
+.faq-list details { padding: 13px 16px; border: 1px solid var(--line); border-radius: 6px; background: #fffefa; }
+.faq-list summary { font-size: 14px; font-weight: 700; cursor: pointer; }
+.faq-list details p { margin: 9px 0 0; color: #5d564d; font-size: 13px; }
+
 @media (max-width: 760px) {
   .page { width: min(100% - 32px, 620px); }
   .intro { min-height: 0; padding-top: 48px; }
@@ -309,6 +360,7 @@ h1, h2, h3 { font-family: "Batang", "Gungsuh", Georgia, serif; }
   .radar-legend { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 8px 16px; }
   .radar-legend span { font-size: 11px; }
   .domain-grid { grid-template-columns: 1fr; }
+  .doc-grid, .guide-people-list { grid-template-columns: 1fr; }
   .results-summary-grid { grid-template-columns: 1fr; }
   .podium-grid { grid-template-rows: none; }
   .person-grid { grid-template-columns: 1fr; }
@@ -381,6 +433,7 @@ h1, h2, h3 { font-family: "Batang", "Gungsuh", Georgia, serif; }
   .map-view-button { padding: 4px 8px; font-size: 11px; }
   .domain-comparison-control label { align-items: stretch; flex-direction: column; gap: 3px; width: 100%; }
   .domain-comparison-control select { width: 100%; }
+  .doc-hero, .doc-section, .tradition-guide-card { padding: 18px 16px; }
   .comparison-heading { align-items: stretch; flex-direction: column; gap: 8px; }
   .affinity-grid { grid-template-columns: 1fr; gap: 9px; }
 }
@@ -391,7 +444,7 @@ h1, h2, h3 { font-family: "Batang", "Gungsuh", Georgia, serif; }
 @media print {
   body { background: #fff; }
   .page { width: 100%; }
-  .site-footer, .result-actions, .text-link { display: none !important; }
+  .site-header, .site-footer, .result-actions, .text-link, .doc-cta, .guide-cta { display: none !important; }
   .results-hero, .leader-card, .domain-card { break-inside: avoid; }
   .spectrum-question { break-inside: avoid; }
   .spectrum-question:not([open]) > .spectrum-body, .rank-detail:not([open]) > .rank-explanation { display: block; }

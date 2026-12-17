@@ -20,7 +20,24 @@ function run(file) {
 run('scripts/test-v18.cjs');
 run('scripts/build-site-v18.cjs');
 const dist = path.join(root, 'dist');
-const expected = ['.nojekyll', 'app.js', 'build-manifest.json', 'data.js', 'index.html', 'people.js', 'robots.txt', 'score.js', 'share.js', 'styles.css', 'version.json'];
+const expected = [
+  '.nojekyll',
+  'CNAME',
+  'about.html',
+  'app.js',
+  'build-manifest.json',
+  'data.js',
+  'index.html',
+  'people.js',
+  'privacy.html',
+  'robots.txt',
+  'score.js',
+  'share.js',
+  'sitemap.xml',
+  'styles.css',
+  'traditions.html',
+  'version.json'
+];
 if (JSON.stringify(fs.readdirSync(dist).sort()) !== JSON.stringify(expected)) {
   throw new Error('배포 파일 허용 목록이 예상과 다릅니다.');
 }
@@ -38,8 +55,41 @@ const publicData = JSON.parse(JSON.stringify(publicContext.FaithMapV18Data));
 if (JSON.stringify(publicData.questions) !== JSON.stringify(data.questions)) {
   throw new Error('정적 호스팅에 필요한 채점 기준이 공개 데이터에 포함되지 않았습니다.');
 }
-if (!html.includes('</html>') || !html.includes('name="viewport"')) {
-  throw new Error('배포 HTML 문서 구조가 올바르지 않습니다.');
+if (fs.readFileSync(path.join(dist, 'CNAME'), 'utf8').trim() !== 'faith-testing.com') {
+  throw new Error('CNAME 파일이 faith-testing.com으로 설정되지 않았습니다.');
+}
+for (const htmlFile of ['index.html', 'traditions.html', 'about.html', 'privacy.html']) {
+  const content = fs.readFileSync(path.join(dist, htmlFile), 'utf8');
+  if (!content.includes('</html>') || !content.includes('name="viewport"')) {
+    throw new Error(`배포 HTML 문서 구조가 올바르지 않습니다: ${htmlFile}`);
+  }
+  if (!/"styles\.css\?v=[0-9a-f]{10}"/.test(content)) {
+    throw new Error(`스타일시트 버전 해시가 누락되었습니다: ${htmlFile}`);
+  }
+  if (!content.includes('https://faith-testing.com/') || !content.includes('bdsing.github.io')) {
+    throw new Error(`도메인 정규화 또는 리다이렉트 설정이 누락되었습니다: ${htmlFile}`);
+  }
+}
+const traditionsHtml = fs.readFileSync(path.join(dist, 'traditions.html'), 'utf8');
+for (const tradition of data.traditions) {
+  if (!traditionsHtml.includes(tradition.name)) {
+    throw new Error(`교파 해설 페이지에 교파 이름이 누락되었습니다: ${tradition.name}`);
+  }
+}
+const privacyHtml = fs.readFileSync(path.join(dist, 'privacy.html'), 'utf8');
+if (!privacyHtml.includes('Google') || !privacyHtml.includes('쿠키')) {
+  throw new Error('개인정보처리방침에 Google 광고 및 쿠키 안내가 누락되었습니다.');
+}
+const sitemapXml = fs.readFileSync(path.join(dist, 'sitemap.xml'), 'utf8');
+for (const loc of [
+  'https://faith-testing.com/',
+  'https://faith-testing.com/traditions.html',
+  'https://faith-testing.com/about.html',
+  'https://faith-testing.com/privacy.html'
+]) {
+  if (!sitemapXml.includes(`<loc>${loc}</loc>`)) {
+    throw new Error(`sitemap.xml에 경로가 누락되었습니다: ${loc}`);
+  }
 }
 const version = JSON.parse(fs.readFileSync(path.join(dist, 'version.json'), 'utf8'));
 if (version.questionCount !== 31 || version.traditionCount !== 11) throw new Error('빌드 메타데이터 범위가 잘못되었습니다.');

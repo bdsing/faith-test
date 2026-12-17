@@ -1,5 +1,10 @@
 (function () {
   'use strict';
+  const CANONICAL_ORIGIN = 'https://faith-testing.com';
+  const LEGACY_HOSTS = new Set(['bdsing.github.io', 'www.faith-testing.com']);
+  function retakeHref() {
+    return LEGACY_HOSTS.has(window.location?.hostname) ? `${CANONICAL_ORIGIN}/` : './';
+  }
   const data = window.FaithMapV18Data;
   const people = window.FaithMapPeopleV18;
   const shareCodec = window.FaithMapShareV18;
@@ -863,9 +868,10 @@
       <section class="result-block">
         <div class="block-heading"><div><h2>나와 맞닿은 성인·신학자</h2><p>당신과 닮아있는 대표 인물을 소개합니다.</p></div></div>
         <div class="person-grid">${personCards(top)}</div>
+        <p class="guide-cta"><a class="text-link" href="traditions.html">11개 교파 전체 해설과 대표 인물 한눈에 보기 →</a></p>
       </section>` : ''}
       <div class="result-actions">
-        ${hasScore && !sharedView ? '<button class="button button-primary" data-action="share">결과 링크 공유하기</button><button class="button button-quiet" data-action="review-answers">답변 다시 살펴보기</button><button class="button button-quiet" data-action="restart">처음부터 다시하기</button>' : '<button class="button button-primary" data-action="retake">나도 테스트해보기</button>'}
+        ${hasScore && !sharedView ? '<button class="button button-primary" data-action="share">결과 링크 공유하기</button><button class="button button-quiet" data-action="review-answers">답변 다시 살펴보기</button><button class="button button-quiet" data-action="restart">처음부터 다시하기</button>' : `<a class="button button-primary" href="${retakeHref()}" data-action="retake">나도 테스트해보기</a>`}
       </div>
       ${hasScore && !sharedView ? '<p class="share-note">공유 링크에는 교파 순위와 점수만 담기며, 내 응답은 포함되지 않습니다.</p>' : ''}
       <p id="live-status" class="live-status" role="status"></p>
@@ -902,7 +908,8 @@
         traditionId: entry.tradition.id,
         score: entry.score
       })));
-      const url = new URL(window.location.href);
+      const currentUrl = new URL(window.location.href);
+      const url = LEGACY_HOSTS.has(currentUrl.hostname) ? new URL(`${CANONICAL_ORIGIN}/`) : currentUrl;
       url.search = '';
       url.hash = '';
       url.searchParams.set('r', code);
@@ -971,6 +978,13 @@
       clearShareParam();
       startQuiz();
     } else if (action === 'retake') {
+      if (button.tagName === 'A') {
+        if (LEGACY_HOSTS.has(window.location?.hostname) && window.location?.replace) {
+          event.preventDefault();
+          window.location.replace(`${CANONICAL_ORIGIN}/`);
+        }
+        return;
+      }
       resultRequestId++;
       clearShareParam();
       profile = { nickname: '', affiliation: '' };

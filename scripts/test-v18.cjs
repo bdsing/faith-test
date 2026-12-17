@@ -314,6 +314,78 @@ for (const shared of [legacyShared, renderResultsWith(appSource, `?r=${upgradedC
 }
 assert.equal(renderResultsWith(appSource, `?r=${upgradedCode}`).replaced.length, 0);
 
+for (const htmlName of ['index.html', 'about.html', 'privacy.html']) {
+  const htmlContent = fs.readFileSync(path.join(__dirname, `../faith-map-v18/${htmlName}`), 'utf8');
+  assert.match(htmlContent, /<meta name="referrer" content="strict-origin-when-cross-origin">/);
+  assert.match(htmlContent, /<link rel="canonical" href="https:\/\/faith-testing\.com\//);
+  assert.match(htmlContent, /bdsing\.github\.io/);
+  assert.match(htmlContent, /www\.faith-testing\.com/);
+}
+
+{
+  const legacyResultView = { innerHTML: '', querySelector: () => null };
+  const legacyHandlers = {};
+  const copied = [];
+  const legacyHref = `https://bdsing.github.io/faith-test/?r=${upgradedCode}`;
+  vm.runInNewContext(appSource, {
+    document: {
+      getElementById: () => legacyResultView,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener: (type, handler) => { legacyHandlers[type] = handler; }
+    },
+    window: {
+      FaithMapV18Data: data,
+      FaithMapPeopleV18: people,
+      FaithMapShareV18: share,
+      location: { hostname: 'bdsing.github.io', search: `?r=${upgradedCode}`, href: legacyHref }
+    },
+    navigator: {
+      clipboard: { writeText: async text => { copied.push(text); } }
+    },
+    URL,
+    URLSearchParams,
+    FaithMapScoreV18: scoring
+  });
+  assert.match(legacyResultView.innerHTML, /href="https:\/\/faith-testing\.com\/"[^>]*data-action="retake"/);
+
+  const shareResultView = { innerHTML: '', querySelector: () => null };
+  const shareHandlers = {};
+  const sharedLinks = [];
+  const shareSource = appSource.replace('showSharedResult(resultCode);',
+    'answers = shareCodec.decodeLegacyAnswers(data.questions, sharedCode); sharedView = false; void requestResults();');
+  vm.runInNewContext(shareSource, {
+    document: {
+      getElementById: () => shareResultView,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener: (type, handler) => { shareHandlers[type] = handler; }
+    },
+    window: {
+      FaithMapV18Data: data,
+      FaithMapPeopleV18: people,
+      FaithMapShareV18: share,
+      location: { hostname: 'bdsing.github.io', search: `?r=${legacyMiddleCode}`, href: `https://bdsing.github.io/faith-test/?r=${legacyMiddleCode}` },
+      history: { replaceState: () => {} }
+    },
+    navigator: {
+      clipboard: { writeText: async text => { sharedLinks.push(text); } }
+    },
+    URL,
+    URLSearchParams,
+    FaithMapScoreV18: scoring
+  });
+  shareHandlers.click({
+    target: {
+      closest: selector => selector === '[data-action]' ? { dataset: { action: 'share' } } : null
+    }
+  });
+  setImmediate(() => {
+    assert.equal(sharedLinks.length, 1);
+    assert.match(sharedLinks[0], /^https:\/\/faith-testing\.com\/\?r=2[0-9a-z]{33}$/);
+  });
+}
+
 console.log(JSON.stringify({
   status: 'passed',
   questions: data.questions.length,
