@@ -64,6 +64,10 @@ function buildTraditionsHtml() {
   <meta property="og:title" content="11개 교파 해설 · 기독교 신앙 성향 TEST">
   <meta property="og:description" content="11개 기독교 전통의 예배와 신앙 강조점, 대표 인물과 추천 도서를 한눈에 살펴봅니다.">
   <meta property="og:url" content="https://faith-testing.com/traditions.html">
+  <meta property="og:image" content="https://faith-testing.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <script>
   (function () {
     var h = window.location.hostname;
@@ -73,6 +77,10 @@ function buildTraditionsHtml() {
     }
   })();
   </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="styles.css">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5930044324536486"
        crossorigin="anonymous"></script>

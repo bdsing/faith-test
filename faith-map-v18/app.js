@@ -5,6 +5,17 @@
   function retakeHref() {
     return LEGACY_HOSTS.has(window.location?.hostname) ? `${CANONICAL_ORIGIN}/` : './';
   }
+  function displayedPoles(question) {
+    return question?.flip
+      ? { first: question.right, second: question.left }
+      : { first: question.left, second: question.right };
+  }
+  function toCanonicalValue(question, displayValue) {
+    return question?.flip && Number.isFinite(displayValue) ? 1 - displayValue : displayValue;
+  }
+  function toDisplayValue(question, canonicalValue) {
+    return question?.flip && Number.isFinite(canonicalValue) ? 1 - canonicalValue : canonicalValue;
+  }
   const data = window.FaithMapV18Data;
   const people = window.FaithMapPeopleV18;
   const shareCodec = window.FaithMapShareV18;
@@ -52,23 +63,32 @@
       `<option value="${escapeHtml(tradition.id)}" ${profile.affiliation === tradition.id ? 'selected' : ''}>${escapeHtml(tradition.name)}</option>`
     ).join('');
     view.innerHTML = `<section class="intro">
-      <h1>기독교 신앙 성향 <span>TEST</span></h1>
-      <p class="intro-copy">응답하신 31개 문항을 분석해 기독교 신앙의 성향을 알려드립니다.</p>
-      <div class="profile-fields">
-        <label>닉네임 <span>선택</span><input name="nickname" maxlength="30" autocomplete="nickname" value="${escapeHtml(profile.nickname)}" placeholder="닉네임"></label>
-        <label>현재 소속 교파 <span>선택</span><select name="affiliation">
-          <option value="">선택 안 함</option>${affiliationOptions}
-          <option value="other" ${profile.affiliation === 'other' ? 'selected' : ''}>무교 / 기타</option>
-        </select></label>
+      <div class="intro-card">
+        <p class="intro-kicker">CHRISTIAN FAITH ORIENTATION</p>
+        <div class="intro-rule" aria-hidden="true"></div>
+        <h1>기독교 신앙 성향 <span>TEST</span></h1>
+        <p class="intro-copy">응답하신 31개 문항을 분석해 가톨릭·정교회·개신교 11개 전통 가운데 나의 신앙 성향을 알려드립니다.</p>
+        <ul class="intro-meta" aria-label="테스트 구성">
+          <li>31문항 · 약 5분</li>
+          <li>11개 전통 비교</li>
+          <li>3D 신앙 좌표</li>
+        </ul>
+        <div class="profile-fields">
+          <label>닉네임 <span>선택</span><input name="nickname" maxlength="30" autocomplete="nickname" value="${escapeHtml(profile.nickname)}" placeholder="닉네임"></label>
+          <label>현재 소속 교파 <span>선택</span><select name="affiliation">
+            <option value="">선택 안 함</option>${affiliationOptions}
+            <option value="other" ${profile.affiliation === 'other' ? 'selected' : ''}>무교 / 기타</option>
+          </select></label>
+        </div>
+        <p class="profile-note">닉네임과 현재 소속은 이 브라우저 안에서만 사용합니다. 소속 교파 선택은 점수에 영향을 주지 않습니다.</p>
+        <p class="start-notice"><strong>배운 내용을 테스트하는 것이 아닙니다. 본인의 주관대로 테스트해 주세요.</strong></p>
+        <button class="button button-primary start-button" data-action="start">테스트 시작 <span aria-hidden="true">↗</span></button>
       </div>
-      <p class="profile-note">닉네임과 현재 소속은 이 브라우저 안에서만 사용합니다. 소속 교파 선택은 점수에 영향을 주지 않습니다.</p>
-      <p class="start-notice"><strong>배운 내용을 테스트하는 것이 아닙니다. 본인의 주관대로 테스트해 주세요.</strong></p>
-      <button class="button button-primary start-button" data-action="start">테스트 시작 <span aria-hidden="true">↗</span></button>
-            <footer class="intro-footer">
-              <p class="intro-contact">피드백 및 문의: <a href="mailto:qor414681@gmail.com">qor414681@gmail.com</a></p>
-              <p class="intro-copyright">Copyright © 2026 bdsing. All rights reserved.</p>
-            </footer>
-          </section>`;
+      <footer class="intro-footer">
+        <p class="intro-contact">피드백 및 문의: <a href="mailto:qor414681@gmail.com">qor414681@gmail.com</a></p>
+        <p class="intro-copyright">Copyright © 2026 bdsing. All rights reserved.</p>
+      </footer>
+    </section>`;
   }
 
   function answerCount() {
@@ -78,29 +98,35 @@
   function questionCard(question) {
     const answer = answers[question.id];
     const selected = answer?.value;
+    const poles = displayedPoles(question);
     const scale = choices.map((choice, index) => {
-      const checked = selected === choice.value;
+      const canonicalValue = toCanonicalValue(question, choice.value);
+      const checked = selected === canonicalValue;
       const accessible = index < 2
         ? `첫 번째 문장에 ${index === 0 ? '동의' : '조금 동의'}`
         : index === 2 ? '두 문장 모두, 중립'
           : `두 번째 문장에 ${index === 4 ? '동의' : '조금 동의'}`;
       return `<label class="scale-option${checked ? ' is-selected' : ''}">
-        <input type="radio" name="answer-${question.id}" data-question-id="${question.id}" value="${choice.value}" aria-label="${accessible}" ${checked ? 'checked' : ''}>
+        <input type="radio" name="answer-${question.id}" data-question-id="${question.id}" value="${canonicalValue}" aria-label="${accessible}" ${checked ? 'checked' : ''}>
         <span class="scale-dot"><i></i></span>
         <span class="scale-label">${choice.label}</span>
       </label>`;
     }).join('');
     const reason = answer?.reason;
-    return `<article class="question-card" data-question-card="${question.id}">
+    const termHelp = question.note
+      ? `<details class="term-help"><summary><span class="term-help-mark" aria-hidden="true">?</span> 용어 설명</summary><p>${escapeHtml(question.note)}</p></details>`
+      : '';
+    return `<article class="question-card${answer ? ' is-answered' : ''}" data-question-card="${question.id}">
       <div class="question-heading"><span>${String(question.number).padStart(2, '0')}</span><h2>${escapeHtml(question.title)}</h2></div>
       <div class="poles" role="group" aria-label="비교 문장">
-        <p>${escapeHtml(question.left)}</p>
-        <p>${escapeHtml(question.right)}</p>
+        <p><span class="pole-badge pole-badge-a" aria-hidden="true">A</span>${escapeHtml(poles.first)}</p>
+        <p><span class="pole-badge pole-badge-b" aria-hidden="true">B</span>${escapeHtml(poles.second)}</p>
       </div>
       <fieldset class="scale-field">
         <legend>어느 쪽 생각에 더 가까우신가요?</legend>
         <div class="scale-row">${scale}</div>
       </fieldset>
+      ${termHelp}
       <div class="nonanswer-options" aria-label="별도 응답">
         <button type="button" class="nonanswer-option${reason === 'unsure' ? ' is-selected' : ''}" data-action="answer-nonvalue" data-question-id="${question.id}" data-reason="unsure" aria-pressed="${reason === 'unsure'}">잘 모르겠음</button>
         <button type="button" class="nonanswer-option${reason === 'neither' ? ' is-selected' : ''}" data-action="answer-nonvalue" data-question-id="${question.id}" data-reason="neither" aria-pressed="${reason === 'neither'}">둘 다 내 생각과 다름</button>
@@ -119,9 +145,11 @@
     const completed = answerCount();
     const finalPage = currentSection === data.sections.length - 1;
     view.innerHTML = `<section class="question-view">
-      <div class="question-top"><span class="progress-count">${completed} / ${data.questions.length}</span></div>
-      <div class="progress-track" role="progressbar" aria-label="응답 진행률" aria-valuemin="0" aria-valuemax="${data.questions.length}" aria-valuenow="${completed}"><i style="width:${completed / data.questions.length * 100}%"></i></div>
-      <nav class="section-steps" aria-label="5개 영역 이동">${sectionSteps()}</nav>
+      <div class="quiz-sticky-bar">
+        <div class="question-top"><span class="progress-count">${completed} / ${data.questions.length}</span></div>
+        <div class="progress-track" role="progressbar" aria-label="응답 진행률" aria-valuemin="0" aria-valuemax="${data.questions.length}" aria-valuenow="${completed}"><i style="width:${completed / data.questions.length * 100}%"></i></div>
+        <nav class="section-steps" aria-label="5개 영역 이동">${sectionSteps()}</nav>
+      </div>
       <div class="question-list">${sectionQuestions.map(questionCard).join('')}</div>
       <div class="question-nav">
         <button class="button button-quiet" data-action="previous-section" ${currentSection > 0 ? '' : 'disabled'}>이전</button>
@@ -152,6 +180,7 @@
     answers[questionId] = answer;
     const card = view.querySelector(`[data-question-card="${questionId}"]`);
     if (card) {
+      card.classList.add('is-answered');
       if (answer.value === null) card.querySelectorAll('input[type="radio"]').forEach(input => {
         input.checked = false;
       });
@@ -295,7 +324,7 @@
 
   function affinityList(title, items) {
     return `<div class="affinity-group"><h4>${title}</h4>${items.length
-      ? `<ul>${items.map(({ question }) => `<li><span>${escapeHtml(question.title)}</span><small>${escapeHtml(answerLabel(answers[question.id]))}</small></li>`).join('')}</ul>`
+      ? `<ul>${items.map(({ question }) => `<li><span>${escapeHtml(question.title)}</span><small>${escapeHtml(answerLabel(answers[question.id], question))}</small></li>`).join('')}</ul>`
       : '<p>비교할 답변이 없습니다.</p>'}</div>`;
   }
 
@@ -329,21 +358,24 @@
     }).join('');
   }
 
-  function answerLabel(answer) {
+  function answerLabel(answer, question) {
     if (!answer) return '응답 없음';
     if (answer.value === null) return answer.reason === 'neither'
       ? '둘 다 내 생각과 다름' : '잘 모르겠음';
-    const selected = choices.find(choice => choice.value === answer.value);
+    const displayValue = toDisplayValue(question, answer.value);
+    const selected = choices.find(choice => choice.value === displayValue);
     return `${selected.side}에 ${selected.label}`;
   }
 
   function questionSpectrum(question, comparison) {
     const answer = answers[question.id];
+    const poles = displayedPoles(question);
     const comparisonRange = resultModel.questionRanges[question.id][comparison.tradition.id];
-    const reference = (comparisonRange[0] + comparisonRange[1]) / 2;
+    const reference = toDisplayValue(question, (comparisonRange[0] + comparisonRange[1]) / 2);
+    const userValue = Number.isFinite(answer?.value) ? toDisplayValue(question, answer.value) : null;
     const nearestScaleIndex = value => data.scale.reduce((bestIndex, option, index) =>
       Math.abs(option - value) < Math.abs(data.scale[bestIndex] - value) ? index : bestIndex, 0);
-    const userIndex = Number.isFinite(answer?.value) ? nearestScaleIndex(answer.value) : -1;
+    const userIndex = Number.isFinite(userValue) ? nearestScaleIndex(userValue) : -1;
     const traditionIndex = nearestScaleIndex(reference);
     const scale = data.scale.map((_, index) => {
       const userMark = index === userIndex;
@@ -356,11 +388,11 @@
       <summary>
         <span class="spectrum-num">${String(question.number).padStart(2, '0')}</span>
         <span>${escapeHtml(question.title)}</span>
-        <span class="spectrum-answer">${escapeHtml(answerLabel(answer))}</span>
+        <span class="spectrum-answer">${escapeHtml(answerLabel(answer, question))}</span>
         <i class="chevron" aria-hidden="true"></i>
       </summary>
       <div class="spectrum-body" style="--tradition-comparison:${comparison.tradition.color}">
-        <div class="spectrum-poles"><span>${escapeHtml(question.left)}</span><span>${escapeHtml(question.right)}</span></div>
+        <div class="spectrum-poles"><span>${escapeHtml(poles.first)}</span><span>${escapeHtml(poles.second)}</span></div>
         <div class="spectrum-comparison-labels"><span style="--tradition:${comparison.tradition.color}">${escapeHtml(comparison.tradition.name)} 기준</span><span class="your-label">내 답변</span></div>
         <div class="spectrum-scale" role="img" aria-label="다섯 단계 척도에서 교파 기준과 내 답변 위치">${scale}</div>
         <div class="axis-caption"><span>첫 번째 문장</span><span>두 번째 문장</span></div>
@@ -434,7 +466,7 @@
     }
     const context = mapTextWidth.context;
     if (context) {
-      context.font = `${weight} ${size}px "Malgun Gothic", sans-serif`;
+      context.font = `${weight} ${size}px "Pretendard Variable", "Pretendard", "Malgun Gothic", sans-serif`;
       return context.measureText(text).width;
     }
     return [...text].reduce((sum, character) =>
@@ -835,7 +867,13 @@
                 ${keywordTags(top[0].tradition)}${descriptionHtml(top[0].tradition)}
               </div>
             </article>
-            <div class="podium-grid">${podiumCards(top)}</div>
+            <div class="hero-side">
+              <div class="podium-grid">${podiumCards(top)}</div>
+              ${hasScore && !sharedView ? `<div class="hero-actions">
+                <button class="button button-primary" data-action="save-card">결과 카드 이미지 저장</button>
+                <button class="button button-quiet" data-action="share">결과 링크 공유하기</button>
+              </div>` : ''}
+            </div>
           </div>
           ${sharedView ? '' : traditionDetails()}` : '<div class="empty-result"><p>다른 응답을 선택하면 결과를 볼 수 있습니다.</p></div>'}
       </div>
@@ -871,7 +909,7 @@
         <p class="guide-cta"><a class="text-link" href="traditions.html">11개 교파 전체 해설과 대표 인물 한눈에 보기 →</a></p>
       </section>` : ''}
       <div class="result-actions">
-        ${hasScore && !sharedView ? '<button class="button button-primary" data-action="share">결과 링크 공유하기</button><button class="button button-quiet" data-action="review-answers">답변 다시 살펴보기</button><button class="button button-quiet" data-action="restart">처음부터 다시하기</button>' : `<a class="button button-primary" href="${retakeHref()}" data-action="retake">나도 테스트해보기</a>`}
+        ${hasScore && !sharedView ? '<button class="button button-primary" data-action="share">결과 링크 공유하기</button><button class="button button-quiet" data-action="save-card">결과 카드 이미지 저장</button><button class="button button-quiet" data-action="review-answers">답변 다시 살펴보기</button><button class="button button-quiet" data-action="restart">처음부터 다시하기</button>' : `<a class="button button-primary" href="${retakeHref()}" data-action="retake">나도 테스트해보기</a>`}
       </div>
       ${hasScore && !sharedView ? '<p class="share-note">공유 링크에는 교파 순위와 점수만 담기며, 내 응답은 포함되지 않습니다.</p>' : ''}
       <p id="live-status" class="live-status" role="status"></p>
@@ -900,6 +938,206 @@
     const copied = document.execCommand('copy');
     input.remove();
     if (!copied) throw new Error('이 브라우저에서 링크를 복사하지 못했습니다.');
+  }
+
+  async function downloadResultCard() {
+    if (!resultModel) return;
+    const top = leaders();
+    if (!top.length) return;
+    try {
+      if (document.fonts?.ready) await document.fonts.ready;
+      const width = 1080, height = 1350;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('이미지 캔버스를 초기화하지 못했습니다.');
+
+      const sans = '"Pretendard Variable", "Pretendard", "Malgun Gothic", sans-serif';
+      const serif = '"Gowun Batang", Georgia, "Batang", serif';
+      const first = top[0];
+      const coords = mapCoordinateModel().user;
+
+      const roundRect = (x, y, w, h, r) => {
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
+      };
+
+      // Warm parchment canvas & archival paper card
+      ctx.fillStyle = '#f3f0ea';
+      ctx.fillRect(0, 0, width, height);
+
+      const m = 48;
+      ctx.save();
+      ctx.shadowColor = 'rgba(47, 44, 40, 0.06)';
+      ctx.shadowBlur = 32;
+      ctx.shadowOffsetY = 12;
+      ctx.fillStyle = '#faf8f5';
+      roundRect(m, m, width - m * 2, height - m * 2, 12);
+      ctx.fill();
+      ctx.restore();
+
+      // Double hairline frame (no logo)
+      ctx.strokeStyle = '#ddd4c5';
+      ctx.lineWidth = 2;
+      roundRect(m, m, width - m * 2, height - m * 2, 12);
+      ctx.stroke();
+      ctx.strokeStyle = '#cbbba0';
+      ctx.lineWidth = 1.25;
+      roundRect(m + 14, m + 14, width - (m + 14) * 2, height - (m + 14) * 2, 8);
+      ctx.stroke();
+
+      // Top tradition accent stripe
+      ctx.fillStyle = first.tradition.color;
+      ctx.fillRect(m + 14, m + 14, width - (m + 14) * 2, 7);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#6f685e';
+      ctx.font = `600 24px ${sans}`;
+      const headerText = profile.nickname
+        ? `기독교 신앙 성향 TEST · ${profile.nickname}님의 결과`
+        : '기독교 신앙 성향 TEST · 나의 결과';
+      ctx.fillText(headerText, width / 2, 146);
+
+      ctx.strokeStyle = '#d7cdbd';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(width / 2 - 44, 174);
+      ctx.lineTo(width / 2 + 44, 174);
+      ctx.stroke();
+
+      // 1st tradition & score
+      ctx.fillStyle = first.tradition.color;
+      ctx.font = `700 22px ${sans}`;
+      ctx.fillText('가장 가까운 전통', width / 2, 240);
+
+      ctx.fillStyle = '#2f2c28';
+      ctx.font = `700 84px ${serif}`;
+      ctx.fillText(first.tradition.name, width / 2, 344);
+
+      ctx.fillStyle = first.tradition.color;
+      ctx.font = `700 52px ${serif}`;
+      ctx.fillText(`${first.score.toFixed(1)}점`, width / 2, 418);
+
+      // Keyword pills
+      ctx.font = `600 22px ${sans}`;
+      const pills = first.tradition.keywords.slice(0, 3).map(text => ({
+        text,
+        w: ctx.measureText(text).width + 44
+      }));
+      const pillGap = 14;
+      const totalPillW = pills.reduce((s, p) => s + p.w, 0) + pillGap * (pills.length - 1);
+      let px = (width - totalPillW) / 2;
+      for (const pill of pills) {
+        ctx.fillStyle = '#fffefa';
+        ctx.strokeStyle = '#dcd4c6';
+        ctx.lineWidth = 1.5;
+        roundRect(px, 468, pill.w, 48, 24);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#4e4840';
+        ctx.fillText(pill.text, px + pill.w / 2, 500);
+        px += pill.w + pillGap;
+      }
+
+      // Summary sentence (up to 2 wrapped lines)
+      ctx.fillStyle = '#5f5950';
+      ctx.font = `400 25px ${sans}`;
+      const summary = first.tradition.summary || '';
+      const maxSummaryW = width - 220;
+      const lines = [];
+      let line = '';
+      for (const ch of summary) {
+        if (ctx.measureText(line + ch).width > maxSummaryW) {
+          lines.push(line);
+          line = ch;
+        } else {
+          line += ch;
+        }
+      }
+      if (line) lines.push(line);
+      lines.slice(0, 2).forEach((text, idx) => ctx.fillText(text, width / 2, 578 + idx * 38));
+
+      // Divider
+      ctx.strokeStyle = '#e2dbd0';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(128, 668);
+      ctx.lineTo(width - 128, 668);
+      ctx.stroke();
+
+      // 3 Axis Bars
+      const axes = [
+        { key: 'x', label: 'X축 · 구원과 영성', low: '구원의 확신', high: '성화의 여정', color: '#466657' },
+        { key: 'y', label: 'Y축 · 예배의 태도', low: '말씀·회중 예배', high: '전례적 예배', color: '#718aa7' },
+        { key: 'z', label: 'Z축 · 공적·사회적 태도', low: '규범 준수·내부 안정', high: '사회적 실천·열린 연대', color: '#b59461' }
+      ];
+      const barX = 136, barW = width - 272, barH = 18;
+      axes.forEach((axis, idx) => {
+        const y = 736 + idx * 124;
+        const val = Math.max(0, Math.min(100, Math.round(coords[axis.key] ?? 50)));
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#36332f';
+        ctx.font = `700 24px ${sans}`;
+        ctx.fillText(axis.label, barX, y);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = axis.color;
+        ctx.fillText(`${val}`, barX + barW, y);
+
+        ctx.fillStyle = '#e7e0d4';
+        roundRect(barX, y + 18, barW, barH, 9);
+        ctx.fill();
+        ctx.fillStyle = axis.color;
+        roundRect(barX, y + 18, Math.max(18, barW * (val / 100)), barH, 9);
+        ctx.fill();
+
+        ctx.font = `400 19px ${sans}`;
+        ctx.fillStyle = '#827a70';
+        ctx.textAlign = 'left';
+        ctx.fillText(axis.low, barX, y + 64);
+        ctx.textAlign = 'right';
+        ctx.fillText(axis.high, barX + barW, y + 64);
+      });
+
+      // 2nd & 3rd place + footer
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#5a544b';
+      ctx.font = `600 24px ${sans}`;
+      const runnerUps = top.slice(1, 3).map((entry, i) => `${i + 2}위 ${entry.tradition.name} ${entry.score.toFixed(1)}점`).join('   ·   ');
+      if (runnerUps) ctx.fillText(runnerUps, width / 2, 1148);
+
+      ctx.strokeStyle = '#e2dbd0';
+      ctx.beginPath();
+      ctx.moveTo(width / 2 - 120, 1192);
+      ctx.lineTo(width / 2 + 120, 1192);
+      ctx.stroke();
+
+      ctx.fillStyle = '#8d7a5b';
+      ctx.font = `600 24px ${serif}`;
+      ctx.fillText('faith-testing.com', width / 2, 1244);
+
+      const triggerDownload = href => {
+        const link = document.createElement('a');
+        link.href = href;
+        link.download = 'faith-test-result.png';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      };
+      if (typeof canvas.toBlob === 'function') {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('이미지 생성에 실패했습니다.');
+        const blobUrl = URL.createObjectURL(blob);
+        triggerDownload(blobUrl);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+      } else {
+        triggerDownload(canvas.toDataURL('image/png'));
+      }
+      announce('결과 카드 이미지를 저장했습니다.');
+    } catch (error) {
+      console.error('결과 카드 저장에 실패했습니다.', error);
+      announce('결과 카드 이미지를 저장하지 못했습니다.');
+    }
   }
 
   async function shareResult() {
@@ -1029,6 +1267,8 @@
       void requestResults();
     } else if (action === 'share' && resultModel) {
       void shareResult();
+    } else if (action === 'save-card' && resultModel && !sharedView) {
+      void downloadResultCard();
     } else if (action === 'review-answers') {
       currentSection = 0;
       page = 'quiz';

@@ -29,6 +29,7 @@ const expected = [
   'build-manifest.json',
   'data.js',
   'index.html',
+  'og-image.png',
   'people.js',
   'privacy.html',
   'robots.txt',
@@ -62,6 +63,9 @@ if (fs.readFileSync(path.join(dist, 'CNAME'), 'utf8').trim() !== 'faith-testing.
 if (fs.readFileSync(path.join(dist, 'ads.txt'), 'utf8').trim() !== 'google.com, pub-5930044324536486, DIRECT, f08c47fec0942fa0') {
   throw new Error('ads.txt 파일이 올바르게 설정되지 않았습니다.');
 }
+if (fs.statSync(path.join(dist, 'og-image.png')).size <= 5000) {
+  throw new Error('og-image.png 파일 크기가 너무 작습니다.');
+}
 for (const htmlFile of ['index.html', 'traditions.html', 'about.html', 'privacy.html']) {
   const content = fs.readFileSync(path.join(dist, htmlFile), 'utf8');
   if (!content.includes('</html>') || !content.includes('name="viewport"')) {
@@ -75,6 +79,9 @@ for (const htmlFile of ['index.html', 'traditions.html', 'about.html', 'privacy.
   }
   if (!content.includes('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5930044324536486')) {
     throw new Error(`Google AdSense 스크립트가 누락되었습니다: ${htmlFile}`);
+  }
+  if (!content.includes('https://faith-testing.com/og-image.png')) {
+    throw new Error(`OG 이미지 메타 태그가 누락되었습니다: ${htmlFile}`);
   }
 }
 const traditionsHtml = fs.readFileSync(path.join(dist, 'traditions.html'), 'utf8');

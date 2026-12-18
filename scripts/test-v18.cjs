@@ -270,6 +270,7 @@ assert.equal((appSource.match(/trackEvent\('/g) || []).length, 2);
 assert.match(appSource, /trackEvent\('test-start', '테스트 시작'\)/);
 assert.match(resultsView.innerHTML, /내 답변 살펴보기/);
 assert.match(resultsView.innerHTML, /data-action="share"/);
+assert.match(resultsView.innerHTML, /data-action="save-card"/);
 assert.match(resultsView.innerHTML, /내 응답은 포함되지 않습니다/);
 assert.match(resultsView.innerHTML, /class="results-summary-grid"/);
 assert.match(resultsView.innerHTML, /<p>당신과 닮아있는 대표 인물을 소개합니다\.<\/p>/);
@@ -385,6 +386,58 @@ for (const htmlName of ['index.html', 'about.html', 'privacy.html']) {
     assert.equal(sharedLinks.length, 1);
     assert.match(sharedLinks[0], /^https:\/\/faith-testing\.com\/\?r=2[0-9a-z]{33}$/);
   });
+}
+
+for (const question of data.questions) {
+  const text = `${question.title} ${question.left} ${question.right} ${question.note || ''}`;
+  assert.doesNotMatch(text, /떡과 잔|사목자\(목회자\)|성직자\(사제·목회자\)/, `${question.id} contains disallowed wording`);
+}
+{
+  const q22 = Q('V15_22');
+  assert.equal(q22.flip, true);
+  assert.match(q22.left, /\(칭의\)/);
+  assert.match(q22.left, /\(성화\)/);
+  assert.match(q22.right, /\(칭의\)/);
+  assert.match(q22.right, /\(성화\)/);
+  assert.ok(q22.note && q22.note.length > 20);
+
+  // Glossary <details class="term-help"> renders only for questions with note.
+  assert.match(pageView.innerHTML, /<details class="term-help"><summary><span class="term-help-mark" aria-hidden="true">\?<\/span> 용어 설명<\/summary>/);
+  assert.equal((pageView.innerHTML.match(/<details class="term-help">/g) || []).length, 2);
+
+  // Flipped question (V06_34): first radio button ("첫 번째 문장에 동의") must map to canonical value 1 (Catholic=100),
+  // label "첫 번째 문장에 동의", and place user marker at scale index 0 alongside Catholic's marker at scale index 0.
+  const q3Html = pageView.innerHTML.match(/data-question-card="V06_34"[\s\S]*?<\/article>/)[0];
+  const firstRadioValue = q3Html.match(/<input type="radio" name="answer-V06_34"[^>]*value="([^"]+)"/)[1];
+  assert.equal(Number(firstRadioValue), 1);
+  const flipCalc = scoring.calculate(data, { V06_34: { value: Number(firstRadioValue) } });
+  assert.equal(flipCalc.scored.find(e => e.tradition.id === 'catholic').score, 100);
+
+  const flipView = { innerHTML: '', querySelector: () => null };
+  const flipSource = appSource.replace('showSharedResult(resultCode);',
+    'answers = Object.fromEntries(data.questions.map(q => [q.id, { value: (q.refs.catholic[0] + q.refs.catholic[1]) / 2 }])); sharedView = false; void requestResults();');
+  vm.runInNewContext(flipSource, {
+    document: {
+      getElementById: () => flipView,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener: () => {}
+    },
+    window: {
+      FaithMapV18Data: data,
+      FaithMapPeopleV18: people,
+      FaithMapShareV18: share,
+      location: { search: `?r=${legacyMiddleCode}`, href: `https://faith-testing.com/?r=${legacyMiddleCode}` },
+      history: { replaceState: () => {} }
+    },
+    URL,
+    URLSearchParams,
+    FaithMapScoreV18: scoring
+  });
+  const q3Spectrum = flipView.innerHTML.match(/<details class="spectrum-question">(?:(?!<\/details>)[\s\S])*?<span class="spectrum-num">03<\/span>[\s\S]*?<\/details>/)[0];
+  assert.match(q3Spectrum, /<span class="spectrum-answer">첫 번째 문장에 동의<\/span>/);
+  const q3Steps = [...q3Spectrum.matchAll(/class="spectrum-step ([^"]*)"/g)].map(m => m[1]);
+  assert.equal(q3Steps[0], 'is-overlap');
 }
 
 console.log(JSON.stringify({
