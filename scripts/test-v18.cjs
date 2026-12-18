@@ -390,7 +390,7 @@ for (const htmlName of ['index.html', 'about.html', 'privacy.html']) {
 
 for (const question of data.questions) {
   const text = `${question.title} ${question.left} ${question.right} ${question.note || ''}`;
-  assert.doesNotMatch(text, /떡과 잔|사목자\(목회자\)|성직자\(사제·목회자\)/, `${question.id} contains disallowed wording`);
+  assert.doesNotMatch(text, /떡과 잔|사목자\(목회자\)|성직자\(사제·목회자\)|하나님|하느님/, `${question.id} contains disallowed wording`);
 }
 {
   const q22 = Q('V15_22');
