@@ -17,6 +17,17 @@ function run(file) {
   process.stdout.write(result.stdout);
 }
 
+function walkFiles(dir, prefix = '') {
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  let files = [];
+  for (const entry of entries) {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) files = files.concat(walkFiles(path.join(dir, entry.name), rel));
+    else files.push(rel);
+  }
+  return files.sort();
+}
+
 run('scripts/test-v18.cjs');
 run('scripts/build-site-v18.cjs');
 const dist = path.join(root, 'dist');
@@ -28,6 +39,13 @@ const expected = [
   'app.js',
   'build-manifest.json',
   'data.js',
+  'en/about.html',
+  'en/data.js',
+  'en/index.html',
+  'en/og-image.png',
+  'en/people.js',
+  'en/privacy.html',
+  'en/traditions.html',
   'index.html',
   'og-image.png',
   'people.js',
@@ -40,14 +58,18 @@ const expected = [
   'traditions.html',
   'version.json'
 ];
-if (JSON.stringify(fs.readdirSync(dist).sort()) !== JSON.stringify(expected)) {
+if (JSON.stringify(walkFiles(dist)) !== JSON.stringify(expected)) {
   throw new Error('배포 파일 허용 목록이 예상과 다릅니다.');
 }
 const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 for (const file of ['styles.css', 'data.js', 'score.js', 'people.js', 'share.js', 'app.js']) {
   if (!new RegExp(`"${file.replace(".", "\\.")}(\\?v=[0-9a-f]{10})?"`).test(html)) throw new Error(`사이트 진입점에서 ${file} 파일을 참조하지 않습니다.`);
 }
-for (const file of ['app.js', 'data.js', 'score.js', 'people.js', 'share.js']) {
+const enHtml = fs.readFileSync(path.join(dist, 'en/index.html'), 'utf8');
+for (const file of ['../styles.css', 'data.js', '../score.js', 'people.js', '../share.js', '../app.js']) {
+  if (!new RegExp(`"${file.replace(".", "\\.").replace("/", "\\/")}(\\?v=[0-9a-f]{10})?"`).test(enHtml)) throw new Error(`영문 진입점에서 ${file} 파일을 참조하지 않습니다.`);
+}
+for (const file of ['app.js', 'data.js', 'score.js', 'people.js', 'share.js', 'en/data.js', 'en/people.js']) {
   new vm.Script(fs.readFileSync(path.join(dist, file), 'utf8'), { filename: file });
 }
 const publicContext = {};
@@ -63,15 +85,16 @@ if (fs.readFileSync(path.join(dist, 'CNAME'), 'utf8').trim() !== 'faith-testing.
 if (fs.readFileSync(path.join(dist, 'ads.txt'), 'utf8').trim() !== 'google.com, pub-5930044324536486, DIRECT, f08c47fec0942fa0') {
   throw new Error('ads.txt 파일이 올바르게 설정되지 않았습니다.');
 }
-if (fs.statSync(path.join(dist, 'og-image.png')).size <= 5000) {
+if (fs.statSync(path.join(dist, 'og-image.png')).size <= 5000 || fs.statSync(path.join(dist, 'en/og-image.png')).size <= 5000) {
   throw new Error('og-image.png 파일 크기가 너무 작습니다.');
 }
-for (const htmlFile of ['index.html', 'traditions.html', 'about.html', 'privacy.html']) {
+for (const htmlFile of ['index.html', 'traditions.html', 'about.html', 'privacy.html', 'en/index.html', 'en/traditions.html', 'en/about.html', 'en/privacy.html']) {
   const content = fs.readFileSync(path.join(dist, htmlFile), 'utf8');
+  const isEnFile = htmlFile.startsWith('en/');
   if (!content.includes('</html>') || !content.includes('name="viewport"')) {
     throw new Error(`배포 HTML 문서 구조가 올바르지 않습니다: ${htmlFile}`);
   }
-  if (!/"styles\.css\?v=[0-9a-f]{10}"/.test(content)) {
+  if (!/(?:\.\.\/)?styles\.css\?v=[0-9a-f]{10}"/.test(content)) {
     throw new Error(`스타일시트 버전 해시가 누락되었습니다: ${htmlFile}`);
   }
   if (!content.includes('https://faith-testing.com/') || !content.includes('bdsing.github.io')) {
@@ -80,7 +103,10 @@ for (const htmlFile of ['index.html', 'traditions.html', 'about.html', 'privacy.
   if (!content.includes('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5930044324536486')) {
     throw new Error(`Google AdSense 스크립트가 누락되었습니다: ${htmlFile}`);
   }
-  if (!content.includes('https://faith-testing.com/og-image.png')) {
+  if (!content.includes('hreflang="ko"') || !content.includes('hreflang="en"')) {
+    throw new Error(`hreflang 메타 태그가 누락되었습니다: ${htmlFile}`);
+  }
+  if (!content.includes(isEnFile ? 'https://faith-testing.com/en/og-image.png' : 'https://faith-testing.com/og-image.png')) {
     throw new Error(`OG 이미지 메타 태그가 누락되었습니다: ${htmlFile}`);
   }
 }
@@ -88,6 +114,26 @@ const traditionsHtml = fs.readFileSync(path.join(dist, 'traditions.html'), 'utf8
 for (const tradition of data.traditions) {
   if (!traditionsHtml.includes(tradition.name)) {
     throw new Error(`교파 해설 페이지에 교파 이름이 누락되었습니다: ${tradition.name}`);
+  }
+}
+delete globalThis.FaithMapV18Data;
+require('../faith-map-v18/en/data.js');
+const enData = globalThis.FaithMapV18Data;
+if (enData.traditions.length !== 10) {
+  throw new Error(`English edition must have 10 traditions, got ${enData.traditions.length}`);
+}
+const enTraditionsHtml = fs.readFileSync(path.join(dist, 'en/traditions.html'), 'utf8');
+for (const tradition of enData.traditions) {
+  if (!enTraditionsHtml.includes(tradition.name)) {
+    throw new Error(`English traditions page is missing tradition name: ${tradition.name}`);
+  }
+}
+for (const htmlFile of ['en/index.html', 'en/traditions.html', 'en/about.html', 'en/privacy.html']) {
+  const enContent = fs.readFileSync(path.join(dist, htmlFile), 'utf8');
+  for (const stale of ['11 Traditions', '11 historic', 'Presbyterian (Mainline)', 'Presbyterian (Confessional)']) {
+    if (enContent.includes(stale)) {
+      throw new Error(`English HTML still contains stale wording "${stale}" in ${htmlFile}`);
+    }
   }
 }
 const privacyHtml = fs.readFileSync(path.join(dist, 'privacy.html'), 'utf8');
@@ -99,7 +145,11 @@ for (const loc of [
   'https://faith-testing.com/',
   'https://faith-testing.com/traditions.html',
   'https://faith-testing.com/about.html',
-  'https://faith-testing.com/privacy.html'
+  'https://faith-testing.com/privacy.html',
+  'https://faith-testing.com/en/',
+  'https://faith-testing.com/en/traditions.html',
+  'https://faith-testing.com/en/about.html',
+  'https://faith-testing.com/en/privacy.html'
 ]) {
   if (!sitemapXml.includes(`<loc>${loc}</loc>`)) {
     throw new Error(`sitemap.xml에 경로가 누락되었습니다: ${loc}`);

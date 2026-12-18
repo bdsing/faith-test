@@ -440,6 +440,151 @@ for (const question of data.questions) {
   assert.equal(q3Steps[0], 'is-overlap');
 }
 
+// English edition parity and rendering checks.
+{
+  delete globalThis.FaithMapV18Data;
+  require('../faith-map-v18/en/data.js');
+  const enData = globalThis.FaithMapV18Data;
+  const enPeople = require('../faith-map-v18/en/people.js');
+
+  assert.equal(enData.version, data.version);
+  assert.deepEqual(enData.scale, data.scale);
+  assert.deepEqual(enData.mapAxes, data.mapAxes);
+  assert.equal(enData.traditions.length, 10);
+  assert.deepEqual(enData.traditions.map(t => t.id), [
+    'catholic', 'orthodox', 'anglican', 'lutheran', 'reformed',
+    'methodist', 'holiness', 'salvation-army', 'pentecostal', 'baptist'
+  ]);
+  assert.equal(enData.traditions.find(t => t.id === 'reformed').name, 'Reformed / Presbyterian');
+  assert.equal(enData.questions.length, data.questions.length);
+  for (let i = 0; i < data.questions.length; i++) {
+    const koQ = data.questions[i], enQ = enData.questions[i];
+    assert.equal(enQ.id, koQ.id);
+    assert.equal(enQ.number, koQ.number);
+    assert.equal(enQ.weight, koQ.weight);
+    assert.equal(enQ.domain, koQ.domain);
+    assert.equal(enQ.flip, koQ.flip);
+    for (const id of enData.traditions.map(t => t.id)) {
+      if (id === 'reformed') {
+        const a = koQ.refs['presbyterian-tonghap'], b = koQ.refs['presbyterian-hapdong'];
+        assert.deepEqual(enQ.refs.reformed, [Math.min(a[0], b[0]), Math.max(a[1], b[1])], `${enQ.id} reformed union`);
+      } else {
+        assert.deepEqual(enQ.refs[id], koQ.refs[id], `${enQ.id} ${id} parity`);
+      }
+    }
+    assert.equal(Boolean(enQ.note), Boolean(koQ.note), `${enQ.id} note presence parity`);
+  }
+  assert.deepEqual(Object.keys(enPeople.byTradition).sort(), enData.traditions.map(t => t.id).sort());
+  assert.ok(Object.values(enPeople.byTradition).every(list => list.length === 4));
+  assert.equal(new Set(Object.values(enPeople.byTradition).flat().map(p => p.name)).size, 40);
+
+  const enShareCalc = scoring.calculate(enData, shareAnswers);
+  const enShareCode = share.encodeResult(enData.traditions, enShareCalc.scored.map(e => ({
+    traditionId: e.tradition.id, score: e.score
+  })));
+  assert.match(enShareCode, /^2[0-9a-z]{30}$/);
+  const enDecoded = share.decodeResult(enData.traditions, enShareCode);
+  assert.deepEqual(enDecoded.map(e => e.traditionId), enShareCalc.scored.map(e => e.tradition.id));
+
+  const enView = { innerHTML: '', querySelector: () => null };
+  const enHandlers = {};
+  const enShared = [];
+  const enDoc = {
+    documentElement: { lang: 'en' },
+    getElementById: () => enView,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener: (type, handler) => { enHandlers[type] = handler; }
+  };
+  vm.runInNewContext(appSource, {
+    document: enDoc,
+    window: {
+      FaithMapV18Data: enData,
+      FaithMapPeopleV18: enPeople,
+      FaithMapShareV18: share,
+      location: { hostname: 'faith-testing.com', search: '', href: 'https://faith-testing.com/en/' }
+    },
+    URL,
+    URLSearchParams,
+    FaithMapScoreV18: scoring
+  });
+  assert.match(enView.innerHTML, /Christian Faith Orientation/);
+  assert.match(enView.innerHTML, /10 traditions/);
+  assert.match(enView.innerHTML, /Start Test/);
+  enHandlers.click({ target: { closest: sel => sel === '[data-action]' ? { dataset: { action: 'start' } } : null } });
+  assert.match(enView.innerHTML, /Term guide/);
+  assert.match(enView.innerHTML, /Neither fits my view/);
+
+  const enResultsView = { innerHTML: '', querySelector: () => null };
+  const enResultsHandlers = {};
+  const enResultsSource = appSource.replace('showSharedResult(resultCode);',
+    'answers = shareCodec.decodeLegacyAnswers(data.questions, sharedCode); sharedView = false; void requestResults();');
+  vm.runInNewContext(enResultsSource, {
+    document: { ...enDoc, getElementById: () => enResultsView, addEventListener: (type, handler) => { enResultsHandlers[type] = handler; } },
+    window: {
+      FaithMapV18Data: enData,
+      FaithMapPeopleV18: enPeople,
+      FaithMapShareV18: share,
+      location: { hostname: 'bdsing.github.io', search: `?r=${legacyMiddleCode}`, href: `https://bdsing.github.io/faith-test/en/?r=${legacyMiddleCode}` },
+      history: { replaceState: () => {} }
+    },
+    navigator: { clipboard: { writeText: async text => { enShared.push(text); } } },
+    URL,
+    URLSearchParams,
+    FaithMapScoreV18: scoring
+  });
+  assert.match(enResultsView.innerHTML, /align most closely with 'Anglican \/ Episcopal'!/);
+  assert.match(enResultsView.innerHTML, /X · Salvation &amp; Spirituality|X · Salvation & Spirituality/);
+  assert.match(enResultsView.innerHTML, /Explore all 10 traditions &amp; key figures/);
+  assert.match(enResultsView.innerHTML, /Save Result Card \(PNG\)/);
+  assert.doesNotMatch(enResultsView.innerHTML, /class="wing-note"/);
+  enResultsHandlers.click({ target: { closest: sel => sel === '[data-action]' ? { dataset: { action: 'share' } } : null } });
+  setImmediate(() => {
+    assert.equal(enShared.length, 1);
+    assert.match(enShared[0], /^https:\/\/faith-testing\.com\/en\/\?r=2[0-9a-z]{30}$/);
+  });
+
+  // Reformed wing note assertions: Confessional (hapdong profile) & Mainline (tonghap profile), absent in shared view.
+  for (const [koId, expectedLabel] of [
+    ['presbyterian-hapdong', /Conservative \/ Confessional/],
+    ['presbyterian-tonghap', /Ecumenical \/ Mainline/]
+  ]) {
+    const wingView = { innerHTML: '', querySelector: () => null };
+    const snap = value => data.scale.reduce((best, opt) => Math.abs(opt - value) < Math.abs(best - value) ? opt : best);
+    const wingAnswersJson = JSON.stringify(Object.fromEntries(data.questions.map(q => [q.id, { value: snap((q.refs[koId][0] + q.refs[koId][1]) / 2) }])));
+    const wingSource = appSource.replace('showSharedResult(resultCode);',
+      `answers = ${wingAnswersJson}; sharedView = false; void requestResults();`);
+    vm.runInNewContext(wingSource, {
+      document: { ...enDoc, getElementById: () => wingView, addEventListener: () => {} },
+      window: {
+        FaithMapV18Data: enData, FaithMapPeopleV18: enPeople, FaithMapShareV18: share,
+        location: { hostname: 'faith-testing.com', search: `?r=${enShareCode}`, href: `https://faith-testing.com/en/?r=${enShareCode}` },
+        history: { replaceState: () => {} }
+      },
+      URL, URLSearchParams, FaithMapScoreV18: scoring
+    });
+    assert.match(wingView.innerHTML, /align most closely with 'Reformed \/ Presbyterian'!/);
+    assert.match(wingView.innerHTML, /class="wing-note"/);
+    assert.match(wingView.innerHTML, expectedLabel);
+  }
+  const enSharedView = { innerHTML: '', querySelector: () => null };
+  vm.runInNewContext(appSource, {
+    document: { ...enDoc, getElementById: () => enSharedView, addEventListener: () => {} },
+    window: {
+      FaithMapV18Data: enData, FaithMapPeopleV18: enPeople, FaithMapShareV18: share,
+      location: { hostname: 'faith-testing.com', search: `?r=${enShareCode}`, href: `https://faith-testing.com/en/?r=${enShareCode}` },
+      history: { replaceState: () => {} }
+    },
+    URL, URLSearchParams, FaithMapScoreV18: scoring
+  });
+  assert.doesNotMatch(enSharedView.innerHTML, /class="wing-note"/);
+
+  const enHtmlContent = fs.readFileSync(path.join(__dirname, '../faith-map-v18/en/index.html'), 'utf8');
+  assert.match(enHtmlContent, /<html lang="en">/);
+  assert.match(enHtmlContent, /adsbygoogle\.js\?client=ca-pub-5930044324536486/);
+  assert.match(enHtmlContent, /hreflang="ko"/);
+}
+
 console.log(JSON.stringify({
   status: 'passed',
   questions: data.questions.length,

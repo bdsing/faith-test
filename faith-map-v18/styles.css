@@ -207,6 +207,8 @@ h1, h2, h3 { font-family: "Gowun Batang", Georgia, "Batang", serif; }
 .tradition-description { display: grid; gap: 7px; margin-top: 12px; }
 .tradition-description p { margin: 0; color: #5d564d; font-size: 13.5px; line-height: 1.68; }
 .tradition-description b { display: inline-block; min-width: 40px; color: #425b4d; }
+.wing-note { margin: 14px 0 0; padding: 11px 14px; border: 1px solid #e4ddd0; border-left: 3px solid var(--tradition); border-radius: 6px; background: #f6f3ec; color: #4e4840; font-size: 13px; line-height: 1.62; }
+.wing-note b { display: block; margin-bottom: 3px; color: var(--tradition); font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; }
 
 .hero-side { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
 .podium-grid { display: grid; grid-template-columns: 1fr; gap: 11px; flex: 1; }
@@ -343,10 +345,19 @@ h1, h2, h3 { font-family: "Gowun Batang", Georgia, "Batang", serif; }
 
 .site-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 18px; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .site-brand { color: var(--ink); font-family: "Gowun Batang", Georgia, "Batang", serif; font-size: 16px; font-weight: 700; letter-spacing: -.03em; text-decoration: none; }
-.site-nav { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
 .site-nav a { padding: 3px 0; border-bottom: 2px solid transparent; color: #676056; font-size: 13.5px; text-decoration: none; }
 .site-nav a:hover { color: var(--ink); }
 .site-nav a[aria-current="page"] { border-bottom-color: var(--primary); color: #365245; font-weight: 700; }
+.lang-switch { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 11.5px; }
+.lang-switch a { padding: 0; border-bottom: 0; color: #7e766b; font-size: 11.5px; font-weight: 600; }
+.lang-switch a[aria-current="true"] { color: var(--primary); font-weight: 800; }
+.lang-switch span { color: #ccc3b4; font-size: 11px; }
+html[lang="en"] { font-family: "Inter", system-ui, -apple-system, sans-serif; }
+html[lang="en"] body { word-break: normal; }
+html[lang="en"] h1, html[lang="en"] h2, html[lang="en"] h3, html[lang="en"] .site-brand, html[lang="en"] .primary-score, html[lang="en"] .podium-card > strong { font-family: "Newsreader", Georgia, serif; }
+html[lang="en"] .question-card, html[lang="en"] .question-card * { word-break: normal; }
+html[lang="en"] .tradition-description b { min-width: 74px; }
 .site-footer { margin: 32px 0 0; padding: 20px 0 30px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .site-footer p { margin: 0 0 5px; }
 .site-footer-nav { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 8px; }

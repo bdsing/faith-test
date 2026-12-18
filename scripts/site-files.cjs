@@ -18,7 +18,14 @@ const publicFiles = [
   'robots.txt',
   'sitemap.xml',
   'CNAME',
-  '.nojekyll'
+  '.nojekyll',
+  'en/index.html',
+  'en/about.html',
+  'en/traditions.html',
+  'en/privacy.html',
+  'en/data.js',
+  'en/people.js',
+  'en/og-image.png'
 ];
 function sourceFiles() {
   return [
@@ -40,6 +47,12 @@ function sourceFiles() {
     'faith-map-v18/robots.txt',
     'faith-map-v18/sitemap.xml',
     'faith-map-v18/CNAME',
+    'faith-map-v18/en/index.html',
+    'faith-map-v18/en/about.html',
+    'faith-map-v18/en/privacy.html',
+    'faith-map-v18/en/data.js',
+    'faith-map-v18/en/people.js',
+    'faith-map-v18/en/og-image.png',
     'scripts/build-site-v18.cjs',
     'scripts/check-v18.cjs',
     'scripts/test-v18.cjs',

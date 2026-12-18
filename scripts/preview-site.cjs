@@ -43,7 +43,9 @@ const server = http.createServer(async (request, response) => {
     response.end();
     return;
   }
-  const file = pathname === '/' ? 'index.html' : pathname.slice(1);
+  const file = pathname === '/' ? 'index.html'
+    : (pathname === '/en' || pathname === '/en/') ? 'en/index.html'
+      : pathname.slice(1);
   if (!publicFiles.includes(file)) {
     response.writeHead(404);
     response.end('Not found');
