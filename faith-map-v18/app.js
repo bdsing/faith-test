@@ -101,7 +101,7 @@
         <p class="intro-kicker">CHRISTIAN FAITH ORIENTATION</p>
         <div class="intro-rule" aria-hidden="true"></div>
         <h1>기독교 신앙 성향 <span>TEST</span></h1>
-        <p class="intro-copy">응답하신 31개 문항을 분석해 가톨릭·정교회·개신교 11개 전통 가운데 나의 신앙 성향을 알려드립니다.</p>
+        <p class="intro-copy">응답하신 31개 문항을 분석해 기독교 11개 교파 가운데 나의 신앙 성향을 알려드립니다.</p>
         <ul class="intro-meta" aria-label="테스트 구성">
           <li>31문항 · 약 5분</li>
           <li>11개 전통 비교</li>
